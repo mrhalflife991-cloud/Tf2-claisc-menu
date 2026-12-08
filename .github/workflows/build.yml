@@ -1,10 +1,9 @@
-
 name: Build TF2 Classic Debug APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
 
 permissions:
   contents: read
@@ -14,38 +13,39 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
-        run: unzip -q TF2_Classic_Menu_Android_CloudBuild.zip -d .
-
-      - name: Set up Java 17
+      - name: Instalar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Set up Android SDK
+      - name: Preparar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
+      - name: Aceptar licencias
+        run: yes | sdkmanager --licenses
+
+      - name: Instalar componentes
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Compile APK
+      - name: Descomprimir proyecto
+        run: unzip -q TF2_Classic_Menu_Android_CloudBuild.zip -d .
+
+      - name: Compilar APK
         working-directory: TF2_Classic_Menu_Android
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload APK
+      - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: TF2-Classic-Menu-debug-apk
           path: TF2_Classic_Menu_Android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
           
