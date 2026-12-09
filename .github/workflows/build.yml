@@ -1,10 +1,11 @@
-name: Build TF2 Classic Debug APK
+
+name: Build TF2 Classic Menu APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'TF2_Classic_Menu_Android_Source_v0.2.zip'
+      - 'TF2_Classic_Menu_Android_Source_v0.3.zip'
       - '.github/workflows/build.yml'
 
 jobs:
@@ -15,35 +16,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Install Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.7
+      - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Set up Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
       - name: Accept Android licenses
         run: yes | sdkmanager --licenses || true
 
-      - name: Install Android SDK 35
+      - name: Install SDK 35
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract project
-        run: unzip -q TF2_Classic_Menu_Android_Source_v0.2.zip -d .
+      - name: Extract TF2 project
+        run: unzip -q TF2_Classic_Menu_Android_Source_v0.3.zip -d .
 
-      - name: Build APK
+      - name: Compile APK
         run: gradle --no-daemon -p TF2_Classic_Menu_Android :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TF2-Classic-Menu-debug-apk
+          name: TF2-Classic-Menu-v0.3
           path: TF2_Classic_Menu_Android/app/build/outputs/apk/debug/app-debug.apk
           
