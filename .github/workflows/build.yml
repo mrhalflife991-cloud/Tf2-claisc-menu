@@ -32,12 +32,30 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Encontrar proyecto Android
+        shell: bash
+        run: |
+          PROJECT_FILE=$(find . -type f -name settings.gradle \
+            -not -path '*/.gradle/*' | head -n 1)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: No se encontró settings.gradle"
+            echo "Archivos encontrados:"
+            find . -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "Proyecto encontrado en: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Compilar APK
-        run: gradle --no-daemon -p TF2_Classic_Menu_Android :app:assembleDebug
+        run: gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: TF2-Classic-Menu-v0.6
-          path: TF2_Classic_Menu_Android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           
