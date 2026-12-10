@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar proyecto
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
       - name: Configurar Java 17
@@ -31,41 +31,37 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Buscar archivos del proyecto
-        shell: bash
+      - name: Extraer proyecto v0.5
         run: |
-          echo "CONTENIDO DEL REPOSITORIO:"
-          ls -la
+          ZIP=$(find . -maxdepth 1 -name '*Source_v0.5.zip' -print -quit)
 
-          echo "ARCHIVOS GRADLE:"
-          find . -maxdepth 6 -type f \( \
-            -name settings.gradle \
-            -o -name settings.gradle.kts \
-            -o -name build.gradle \
-            \) -print
-
-      - name: Compilar APK
-        shell: bash
-        run: |
-          PROJECT_FILE=$(find . -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            -print -quit)
-
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No existe settings.gradle en el repositorio."
+          if [ -z "$ZIP" ]; then
+            echo "No se encontró el ZIP de la versión 0.5"
+            ls -la
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          mkdir -p build_source
+          unzip -q "$ZIP" -d build_source
 
-          echo "Proyecto encontrado: $PROJECT_DIR"
+      - name: Compilar APK
+        run: |
+          SETTINGS=$(find build_source -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit)
 
+          if [ -z "$SETTINGS" ]; then
+            echo "No se encontró settings.gradle dentro del ZIP"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
           gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: TF2-Classic-APK
-          path: '**/app/build/outputs/apk/debug/app-debug.apk'
+          path: build_source/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           
