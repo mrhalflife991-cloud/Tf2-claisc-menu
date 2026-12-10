@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Gradle 8.7
+      - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -32,21 +32,19 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Encontrar proyecto Android
-        shell: bash
+      - name: Extraer proyecto v0.6
         run: |
-          PROJECT_FILE=$(find . -type f -name settings.gradle \
-            -not -path '*/.gradle/*' | head -n 1)
+          unzip -o TF2_Classic_Menu_Android_Source_v0.6.zip -d extracted
+
+          PROJECT_FILE=$(find extracted -type f -name settings.gradle | head -n 1)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró settings.gradle"
-            echo "Archivos encontrados:"
-            find . -maxdepth 4 -type f | head -100
+            echo "ERROR: No se encontró settings.gradle dentro del ZIP"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "Proyecto encontrado en: $PROJECT_DIR"
+          echo "Proyecto encontrado: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Compilar APK
