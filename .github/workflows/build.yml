@@ -1,11 +1,12 @@
 
-name: Build TF2 Classic Debug APK
+name: Build TF2 Classic Menu v0.6
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - master
 
 jobs:
   build:
@@ -21,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Gradle
+      - name: Configurar Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -31,37 +32,12 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Extraer proyecto v0.5
-        run: |
-          ZIP=$(find . -maxdepth 1 -name '*Source_v0.5.zip' -print -quit)
-
-          if [ -z "$ZIP" ]; then
-            echo "No se encontró el ZIP de la versión 0.5"
-            ls -la
-            exit 1
-          fi
-
-          mkdir -p build_source
-          unzip -q "$ZIP" -d build_source
-
       - name: Compilar APK
-        run: |
-          SETTINGS=$(find build_source -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            -print -quit)
-
-          if [ -z "$SETTINGS" ]; then
-            echo "No se encontró settings.gradle dentro del ZIP"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
+        run: gradle --no-daemon -p TF2_Classic_Menu_Android :app:assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: TF2-Classic-APK
-          path: build_source/**/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: TF2-Classic-Menu-v0.6
+          path: TF2_Classic_Menu_Android/app/build/outputs/apk/debug/app-debug.apk
           
