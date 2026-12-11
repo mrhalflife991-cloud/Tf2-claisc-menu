@@ -49,7 +49,7 @@ jobs:
       - name: Descomprimir proyecto v0.1
         run: |
           ZIP=$(find . -maxdepth 2 -type f \
-            -iname 'TF2_Classic_Android_v0.1_Native_Prototype.zip' \
+            -iname 'TF2_Classic_Android_v0.1.1_Floating_Panels.zip' \
             | head -n 1)
 
           if [ -z "$ZIP" ]; then
