@@ -1,12 +1,12 @@
 
-name: Build TF2 Classic Menu v0.6
+name: Build TF2 Classic Android v0.1
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
+    paths:
+      - "*.zip"
+      - ".github/workflows/build.yml"
 
 jobs:
   build:
@@ -16,44 +16,48 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Preparar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
+
+      - name: Preparar Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
+      - name: Descomprimir proyecto v0.1
+        run: |
+          ZIP=$(find . -maxdepth 1 -type f -iname '*v0.1*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "No se encontró el ZIP v0.1"
+            exit 1
+          fi
+          mkdir -p extracted
+          unzip -o "$ZIP" -d extracted
+          PROJECT_FILE=$(find extracted -type f -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "No se encontró settings.gradle"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
-
-      - name: Preparar Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
-      - name: Extraer proyecto v0.6
-        run: |
-          unzip -o TF2_Classic_Menu_Android_Source_v0.6.zip -d extracted
-
-          PROJECT_FILE=$(find extracted -type f -name settings.gradle | head -n 1)
-
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró settings.gradle dentro del ZIP"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "Proyecto encontrado: $PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          gradle-version: "8.7"
 
       - name: Compilar APK
-        run: gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
+        run: gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: TF2-Classic-Menu-v0.6
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: TF2-Classic-Android-v0.1
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
           
