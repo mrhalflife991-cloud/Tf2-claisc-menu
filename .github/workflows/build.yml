@@ -1,5 +1,5 @@
 
-name: Build TF2 Classic Android v0.1
+name: Build TF2 Classic Android v0.1.1
 
 on:
   workflow_dispatch:
@@ -30,14 +30,14 @@ jobs:
           SDKMANAGER=$(find "$SDK_ROOT" -type f -name sdkmanager 2>/dev/null | head -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: No se encontró sdkmanager en $SDK_ROOT"
+            echo "ERROR: No se encontró sdkmanager"
             exit 1
           fi
 
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
-      - name: Aceptar licencias e instalar componentes
+      - name: Instalar componentes Android
         run: |
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
@@ -46,14 +46,14 @@ jobs:
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
-      - name: Descomprimir proyecto v0.1
+      - name: Descomprimir proyecto v0.1.1 corregido
         run: |
           ZIP=$(find . -maxdepth 2 -type f \
-            -iname 'TF2_Classic_Android_v0.1.1_Floating_Panels.zip' \
+            -iname 'TF2_Classic_Android_v0.1.1_Floating_Panels_FIXED.zip' \
             | head -n 1)
 
           if [ -z "$ZIP" ]; then
-            echo "ERROR: No se encontró el ZIP v0.1"
+            echo "ERROR: No se encontró el ZIP corregido"
             exit 1
           fi
 
@@ -72,7 +72,7 @@ jobs:
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          echo "Proyecto encontrado en: $PROJECT_DIR"
+          echo "Proyecto encontrado: $PROJECT_DIR"
 
       - name: Preparar Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -86,7 +86,7 @@ jobs:
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: TF2-Classic-Android-v0.1
+          name: TF2-Classic-Android-v0.1.1
           path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           
