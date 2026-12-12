@@ -1,92 +1,137 @@
 
-name: Build TF2 Classic Android v0.1.1
+name: Build TF2 Classic Android v0.2 Resource Test
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "*.zip"
-      - ".github/workflows/build.yml"
+      - 'TF2_Classic_Android_v0.2_Resource_Test.zip'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Compile Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar repositorio
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Preparar Java 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
-      - name: Localizar Android SDK
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Locate Android SDK
+        shell: bash
         run: |
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
-          SDKMANAGER=$(find "$SDK_ROOT" -type f -name sdkmanager 2>/dev/null | head -n 1)
+          SDKMANAGER=$(find "$SDK_ROOT" -type f -name sdkmanager | head -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: No se encontró sdkmanager"
+            echo "ERROR: No se encontró sdkmanager."
             exit 1
           fi
 
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
-      - name: Instalar componentes Android
+      - name: Install Android SDK components
+        shell: bash
         run: |
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+          set -euo pipefail
+
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+
+          "$SDKMANAGER" --install \
+            "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
-      - name: Descomprimir proyecto v0.1.1 corregido
+      - name: Find v0.2 ZIP
+        id: package
+        shell: bash
         run: |
-          ZIP=$(find . -maxdepth 2 -type f \
-            -iname 'TF2_Classic_Android_v0.1.1_Floating_Panels_FIXED.zip' \
-            | head -n 1)
+          set -euo pipefail
 
-          if [ -z "$ZIP" ]; then
-            echo "ERROR: No se encontró el ZIP corregido"
+          ZIP_FILE="TF2_Classic_Android_v0.2_Resource_Test.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: No se encontró $ZIP_FILE en la raíz."
             exit 1
           fi
 
-          mkdir -p extracted
-          unzip -o "$ZIP" -d extracted
+          echo "zip=$ZIP_FILE" >> "$GITHUB_OUTPUT"
 
-          PROJECT_FILE=$(find extracted -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            | head -n 1)
+      - name: Extract project
+        shell: bash
+        run: |
+          set -euo pipefail
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró settings.gradle"
+          mkdir -p "$RUNNER_TEMP/tf2-v02"
+
+          unzip -q "${{ steps.package.outputs.zip }}" \
+            -d "$RUNNER_TEMP/tf2-v02"
+
+          PROJECT_DIR="$RUNNER_TEMP/tf2-v02/TF2_Classic_Menu_Android"
+
+          if [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
+            echo "ERROR: No se encontró settings.gradle."
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
+            echo "ERROR: No se encontró app/build.gradle."
+            exit 1
+          fi
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          echo "Proyecto encontrado: $PROJECT_DIR"
-
-      - name: Preparar Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
-      - name: Compilar APK
+      - name: Build Debug APK
+        shell: bash
         run: |
-          gradle -p "$PROJECT_DIR" :app:assembleDebug --no-daemon
+          set -euo pipefail
 
-      - name: Guardar APK
+          gradle --no-daemon \
+            --stacktrace \
+            -p "$PROJECT_DIR" \
+            assembleDebug
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: No se generó el APK."
+            exit 1
+          fi
+
+          ls -lh "$APK"
+          echo "APK generado correctamente."
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TF2-Classic-Android-v0.1.1
-          path: extracted/**/app/build/outputs/apk/debug/*.apk
+          name: TF2-Classic-Android-v0.2-Resource-Test
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
           
