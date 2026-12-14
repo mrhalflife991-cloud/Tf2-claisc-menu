@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'TF2_Classic_Android_v0.3_2Fort_Real_Resource_Test.zip'
+      - 'TF2_Classic_Android_v0.4_Shader_Gallery.zip'
       - '.github/workflows/build.yml'
 
 permissions:
