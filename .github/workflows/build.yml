@@ -1,5 +1,5 @@
 
-name: Build TF2 Classic Android v0.3
+name: Build TF2 Classic Android v0.4 Shader Gallery
 
 on:
   workflow_dispatch:
@@ -56,76 +56,81 @@ jobs:
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
-          echo "SDK encontrado: $SDK_ROOT"
-          echo "SDK Manager: $SDKMANAGER"
+          echo "Android SDK encontrado."
 
       - name: Accept Android licenses
         shell: bash
         run: |
           set -euo pipefail
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses \
-            >/dev/null || true
+
+          yes | "$SDKMANAGER" \
+            --sdk_root="$ANDROID_HOME" \
+            --licenses || true
 
       - name: Install Android components
         shell: bash
         run: |
           set -euo pipefail
 
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
+          "$SDKMANAGER" \
+            --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
-      - name: Verify project ZIP
+      - name: Verify v0.4 ZIP
         shell: bash
         run: |
           set -euo pipefail
 
-          ZIP="TF2_Classic_Android_v0.3_2Fort_Real_Resource_Test.zip"
+          ZIP="TF2_Classic_Android_v0.4_Shader_Gallery.zip"
 
           if [ ! -f "$ZIP" ]; then
             echo "ERROR: No se encontró $ZIP"
             exit 1
           fi
 
+          echo "Comprobando integridad del ZIP..."
           unzip -t "$ZIP"
 
-      - name: Extract project
+      - name: Extract Android project
         shell: bash
         run: |
           set -euo pipefail
 
-          mkdir -p "$RUNNER_TEMP/tf2project"
+          mkdir -p "$RUNNER_TEMP/tf2-v04"
 
           unzip -q \
-            "TF2_Classic_Android_v0.3_2Fort_Real_Resource_Test.zip" \
-            -d "$RUNNER_TEMP/tf2project"
+            "TF2_Classic_Android_v0.4_Shader_Gallery.zip" \
+            -d "$RUNNER_TEMP/tf2-v04"
 
-          PROJECT=$(find "$RUNNER_TEMP/tf2project" \
-            -type f -name settings.gradle -print -quit)
+          PROJECT="$RUNNER_TEMP/tf2-v04/TF2_Classic_Menu_Android"
 
-          if [ -z "$PROJECT" ]; then
-            echo "ERROR: No se encontró settings.gradle"
+          if [ ! -f "$PROJECT/settings.gradle" ]; then
+            echo "ERROR: Falta settings.gradle"
             exit 1
           fi
 
-          PROJECT_DIR="$(dirname "$PROJECT")"
-
-          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
-            echo "ERROR: No se encontró app/build.gradle"
+          if [ ! -f "$PROJECT/app/build.gradle" ]; then
+            echo "ERROR: Falta app/build.gradle"
             exit 1
           fi
 
-          if [ ! -f "$PROJECT_DIR/app/src/main/cpp/CMakeLists.txt" ]; then
-            echo "ERROR: No se encontró CMakeLists.txt"
+          if [ ! -f "$PROJECT/app/src/main/cpp/CMakeLists.txt" ]; then
+            echo "ERROR: Falta CMakeLists.txt"
             exit 1
           fi
 
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          if [ ! -f "$PROJECT/app/src/main/java/com/tf2classic/menu/MainActivity.java" ]; then
+            echo "ERROR: Falta MainActivity.java"
+            exit 1
+          fi
 
-          echo "Proyecto encontrado: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT" >> "$GITHUB_ENV"
+
+          echo "Proyecto v0.4 encontrado."
 
       - name: Build Android APK
         shell: bash
@@ -153,10 +158,10 @@ jobs:
           echo "APK generado correctamente:"
           ls -lh "$APK"
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TF2-Classic-Android-v0.3-2Fort
+          name: TF2-Classic-Android-v0.4-Shader-Gallery
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
